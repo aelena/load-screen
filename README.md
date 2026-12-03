@@ -6,6 +6,8 @@
 
 Turn any picture into a loading screen in the style of the ZX Spectrum, Commodore 64, Amstrad CPC or MSX.
 
+![example](/examples/example01.jpg "Example")
+
 **Try it: <https://aelena.com/load-screen/>**
 
 It is a small installable web app (PWA). Everything runs in the browser: pictures never leave your device, and once loaded the app works offline.
@@ -40,6 +42,7 @@ Other features:
   | `.sc2` | MSX | `BLOAD"file",S` screen dump |
 
   The native files have the correct sizes and layouts but have not yet been checked in emulators.
+- **Video:** "Save video" records the loading animation, border stripes and tape sound included, as a 10-second clip.
 - **Input:** file picker (offers the camera on a phone), drag and drop, or paste.
 - **Sharing:** the About screen shows a QR code for the app's address.
 
@@ -99,6 +102,7 @@ Plays the loading animation; tapping the picture does the same, and tapping agai
 
 - **Save PNG** saves the screen with its border at a size suited to sharing (960×720 for the Spectrum and MSX, 768×576 for the C64 and Amstrad).
 - **Save .scr / .koa / .art / .sc2** saves the native file for the current mode, where one exists.
+- **Save video** records a 10-second clip of the loading animation with the border stripes and the tape sound, ending on the finished picture. Recording happens in real time, so it takes 10 seconds; tap the button again to cancel, and keep the app in the foreground while it records. The file is MP4 where the browser can record it, otherwise WebM. The sound is always in the video; the "Tape sound" tick box only decides whether you also hear it while recording. MSX clips have no border stripes, because MSX tape loading did not flash the border.
 - **Share…** appears on devices that support it and sends the PNG to another app.
 
 ### Tips

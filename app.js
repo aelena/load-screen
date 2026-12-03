@@ -374,14 +374,23 @@ function schedule() {
 
 /* ---------- loading animation ---------- */
 let actx = null, osc = null;
-function soundStart() {
+function audioCtx() {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  actx.resume();
+  return actx;
+}
+// speakers: play out loud; dest: also feed a recording (louder, since nobody is wincing at it live)
+function soundStart(speakers = true, dest = null) {
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    actx.resume();
-    osc = actx.createOscillator();
-    const gain = actx.createGain();
-    osc.type = 'square'; osc.frequency.value = 807; gain.gain.value = 0.04;
-    osc.connect(gain).connect(actx.destination);
+    const a = audioCtx();
+    osc = a.createOscillator();
+    osc.type = 'square'; osc.frequency.value = 807;
+    for (const [on, target, vol] of [[speakers, a.destination, 0.04], [dest, dest, 0.15]]) {
+      if (!on) continue;
+      const gain = a.createGain();
+      gain.gain.value = vol;
+      osc.connect(gain).connect(target);
+    }
     osc.start();
   } catch (e) { osc = null; }
 }
@@ -393,29 +402,79 @@ function soundStop() {
   if (osc) { try { osc.stop(); } catch (e) { /* already stopped */ } osc = null; }
 }
 
+let recorder = null;
 function stopAnim(redraw = true) {
   if (anim === null) return;
   cancelAnimationFrame(anim);
   anim = null;
   soundStop();
   $('play').textContent = '▶ Load it';
+  if (recorder) { const r = recorder; recorder = null; r.keep = false; r.stop(); }   // interrupted: discard the video
   if (redraw) draw();
 }
-function play() {
+// rec: a MediaRecorder capturing the canvas; the run is then timed to 10 s and ends on the finished picture
+function play(rec = null) {
   if (anim !== null) { stopAnim(); return; }
   if (!result) return;
-  const m = mode(), lp = loadPos(m), pilotT = m.pilot ? 1800 : 500, dataT = 8000, t0 = performance.now();
-  if ($('sound').checked) soundStart();
+  const m = mode(), lp = loadPos(m), pilotT = m.pilot ? 1800 : 500, t0 = performance.now();
+  const dataT = rec ? 9400 - pilotT : 8000, hold = rec ? 600 : 0;
+  if (rec) soundStart($('sound').checked, rec.audio); else if ($('sound').checked) soundStart();
   $('play').textContent = '■ Stop';
+  let last = t0;
   const step = now => {
     const t = now - t0;
-    if (t >= pilotT + dataT) { stopAnim(); return; }
+    // a covered or backgrounded window gets its frames throttled, which would leave gaps in the video
+    if (rec && now - last > 400) { stopAnim(); $('info').textContent = RECORD_STALLED; return; }
+    last = now;
+    if (t >= pilotT + dataT + hold) {
+      recorder = null;
+      stopAnim();
+      if (rec) rec.stop();
+      return;
+    }
     if (t < pilotT) draw(0, 'pilot', t);
-    else { draw((t - pilotT) / dataT * (lp.nBit + lp.nAttr), 'data', t); soundData(); }
+    else if (t < pilotT + dataT) { draw((t - pilotT) / dataT * (lp.nBit + lp.nAttr), 'data', t); soundData(); }
+    else { soundStop(); draw(); }
     anim = requestAnimationFrame(step);
   };
   anim = requestAnimationFrame(step);
 }
+
+// Record the loading animation, border stripes and tape sound included, as a 10-second video
+const VIDEO_TYPE = window.MediaRecorder && cv.captureStream
+  ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    .find(t => MediaRecorder.isTypeSupported(t))
+  : null;
+function saveVideo() {
+  if (recorder) { stopAnim(); return; }
+  stopAnim();
+  if (!result || !VIDEO_TYPE) return;
+  let rec, stream;
+  try {
+    const audio = audioCtx().createMediaStreamDestination();
+    stream = cv.captureStream(30);
+    stream.addTrack(audio.stream.getAudioTracks()[0]);
+    rec = new MediaRecorder(stream, { mimeType: VIDEO_TYPE, videoBitsPerSecond: 5e6 });
+    rec.audio = audio;
+  } catch (e) { $('info').textContent = 'This browser could not start a video recording.'; return; }
+  const chunks = [], name = `loadscreen-${state.mode}.${VIDEO_TYPE.includes('mp4') ? 'mp4' : 'webm'}`;
+  rec.keep = true;
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    $('saveVideo').textContent = 'Save video';
+    if (rec.keep) download(new Blob(chunks, { type: VIDEO_TYPE.split(';')[0] }), name);
+  };
+  recorder = rec;
+  $('saveVideo').textContent = 'Recording 10 s… tap to cancel';
+  rec.start(1000);
+  play(rec);
+}
+// A hidden page stops drawing, which would leave a gap in the video: give up instead of saving a broken clip
+const RECORD_STALLED = 'Recording cancelled because the app was not fully on screen. Keep it visible for the 10 seconds and try again.';
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && recorder) { stopAnim(); $('info').textContent = RECORD_STALLED; }
+});
 
 /* ---------- export ---------- */
 function download(blob, name) {
@@ -514,8 +573,19 @@ $('file').addEventListener('change', e => loadFile(e.target.files[0]));
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) loadFile(f); });
-$('play').addEventListener('click', play);
-cv.addEventListener('click', play);
+$('play').addEventListener('click', () => play());
+cv.addEventListener('click', () => play());
+$('saveVideo').hidden = !VIDEO_TYPE;
+$('saveVideo').addEventListener('click', saveVideo);
+
+// Splash screen: shown once per session, tap to skip
+const splash = $('splash');
+if (splash) {
+  try { sessionStorage.setItem('splash', '1'); } catch (e) { /* storage blocked */ }
+  const hide = () => { splash.classList.add('done'); setTimeout(() => splash.remove(), 400); };
+  splash.addEventListener('click', hide);
+  setTimeout(hide, 1800);
+}
 $('savePng').addEventListener('click', async () => download(await pngBlob(), `loadscreen-${state.mode}.png`));
 $('saveNative').addEventListener('click', () => {
   const b = nativeBytes();

@@ -26,6 +26,17 @@
   }
   header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   h1 { margin: 0; font: 700 15px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+  #splash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; cursor: pointer;
+    background: repeating-linear-gradient(#d70000 0 24px, #00d7d7 24px 48px); animation: tape 1.2s linear infinite; transition: opacity .35s; }
+  #splash.done { opacity: 0; pointer-events: none; }
+  #splash .box { background: #000; width: min(80vw, 100vh, 720px); aspect-ratio: 4 / 3; display: grid; place-content: center; justify-items: center;
+    gap: 18px; padding: 20px; text-align: center; font: 700 clamp(13px, 4vw, 22px) var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+  #splash .stripes { width: 88px; height: 28px; }
+  #splash .prompt { font-weight: 400; font-size: .7em; color: var(--dim); }
+  #splash i { display: inline-block; width: .7em; height: 1em; margin-left: .3em; background: var(--text); vertical-align: -.15em; animation: blink 1s steps(1) infinite; }
+  @keyframes tape { to { background-position: 0 48px; } }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #splash, #splash i { animation: none; } }
   .hbtns { margin-left: auto; display: flex; gap: 8px; }
   .hbtns button { min-height: 34px; padding: 5px 12px; }
   dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
@@ -73,6 +84,8 @@
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="box"><span class="stripes"></span><strong>Load Screen Generator</strong><span class="prompt">LOAD ""<i></i></span></div></div>
+<script>try { if (sessionStorage.getItem('splash')) document.getElementById('splash').remove(); } catch (e) {}</script>
 <header><span class="stripes" aria-hidden="true"></span><h1>Load Screen Generator</h1><span class="hbtns"><button type="button" id="install" hidden>Install app</button><button type="button" id="aboutBtn">About</button></span></header>
 <main>
   <div class="screen"><canvas id="cv" width="960" height="720" title="Tap to play the loading animation"></canvas></div>
@@ -116,6 +129,7 @@
         <button type="button" class="wide primary" id="play">▶ Load it</button>
         <button type="button" id="savePng">Save PNG</button>
         <button type="button" id="saveNative"></button>
+        <button type="button" class="wide" id="saveVideo">Save video</button>
         <button type="button" class="wide" id="share" hidden>Share…</button>
       </div>
       <label class="check"><input type="checkbox" id="sound"> Tape sound during loading</label>
@@ -132,7 +146,7 @@
     <button type="button" id="shareLink">Share link</button>
     <button type="button" class="primary" id="aboutClose" autofocus>Close</button>
   </div>
-  <p style="margin:12px 0 0;text-align:center"><a href="https://github.com/aelena/load-screen">Source on GitHub</a></p>
+  <p style="margin:12px 0 0;text-align:center"><a href="https://github.com/aelena/load-screen">Source on GitHub</a> · v1.1.0</p>
 </dialog>
 <script src="app.js"></script>
 </body>
