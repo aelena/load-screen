@@ -146,16 +146,27 @@ There is no build step and no dependencies. Serve the folder with any static ser
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-Then open <http://127.0.0.1:8765/>. Opening `index.html` straight from disk also works, but without the service worker.
+Then open <http://127.0.0.1:8765/>. Opening `index.html` straight from disk does not work: browsers only load script modules over HTTP.
 
 ## Project layout
 
-| File | Purpose |
-|---|---|
-| `index.html` | Page markup and styles |
-| `app.js` | Palettes, mode definitions, conversion, loading animation, exports, UI, QR encoder |
-| `sw.js` | Service worker: network first, cache when offline |
-| `manifest.webmanifest`, `icon-*.png` | PWA manifest and icons |
+```
+index.html              page markup
+manifest.webmanifest    PWA manifest
+sw.js                   service worker: network first, cache when offline
+css/styles.css          all styles
+js/app.js               source picture, rendering, loading animation, exports, UI
+js/machines.js          palettes, screen modes and screen-memory layout of the four computers
+js/convert.js           dithering and colour selection
+js/qr.js                QR code encoder for the About screen
+js/util.js              small shared helpers
+icons/                  app icons
+examples/               pictures used in this README
+```
+
+The scripts are plain ES modules loaded straight by the browser. `sw.js`, `index.html` and the manifest have to stay at the root, because a service worker can only control pages at or below its own folder.
+
+When adding a file the app needs, list it in `ASSETS` in `sw.js` and bump the `CACHE` name there, or it will not be available offline.
 
 ## Deployment
 

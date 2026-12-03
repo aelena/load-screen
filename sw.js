@@ -1,6 +1,8 @@
 // Offline support: use the network when there is one (so updates show at once), the cache when there isn't
-const CACHE = 'loadscreen-v5';
-const ASSETS = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'loadscreen-v6';
+const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'css/styles.css',
+  'js/app.js', 'js/util.js', 'js/machines.js', 'js/convert.js', 'js/qr.js',
+  'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
