@@ -1,5 +1,9 @@
 # Load Screen Generator
 
+<!-- badges-start -->
+[![License](https://img.shields.io/badge/license-MIT-blue?style=flat)](https://github.com/aelena/load-screen/blob/main/LICENSE) [![Website](https://img.shields.io/website?url=https%3A%2F%2Faelena.com%2Fload-screen%2F&style=flat&label=app)](https://aelena.com/load-screen/) [![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?style=flat&logo=pwa&logoColor=white)](https://aelena.com/load-screen/) [![Language](https://img.shields.io/github/languages/top/aelena/load-screen?style=flat)](https://github.com/aelena/load-screen)
+<!-- badges-end -->
+
 Turn any picture into a loading screen in the style of the ZX Spectrum, Commodore 64, Amstrad CPC or MSX.
 
 **Try it: <https://aelena.com/load-screen/>**
