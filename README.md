@@ -6,7 +6,7 @@
 
 Turn any picture into a loading screen in the style of the ZX Spectrum, Commodore 64, Amstrad CPC or MSX.
 
-![example](/examples/example01.jpg "Example")
+![example](/examples/example01.jpeg "Example")
 
 **Try it: <https://aelena.com/load-screen/>**
 
