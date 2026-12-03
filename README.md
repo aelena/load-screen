@@ -152,11 +152,55 @@ The site is served by GitHub Pages from the root of the `main` branch, so pushin
 - Pictures that are already pixel art come out noisier than photos, because they are rescaled and dithered again. Setting dithering to "None" helps.
 - There is no native file export for the Amstrad CPC.
 
-## References
+## For the curious
 
-- [ZX Spectrum graphic modes](https://en.wikipedia.org/wiki/ZX_Spectrum_graphic_modes)
-- [C64 graphics modes](https://www.c64-wiki.com/wiki/Graphics_Modes)
-- [Amstrad CPC video modes](https://www.cpcwiki.eu/index.php/Video_modes)
+Why did these four machines look so different from each other? In the early 1980s memory was the expensive part. A full-colour picture at these resolutions would have eaten most of a home computer's RAM, so each designer found a different way to store less than "one colour per pixel". Each shortcut left its own fingerprint on the screen.
+
+### ZX Spectrum: colour as a coarse overlay
+
+The Spectrum stores the picture twice. One layer is a sharp 256×192 bitmap that only says "ink" or "paper" for each pixel. The other is a coarse 32×24 grid of *attributes*, one per 8×8 block, saying which two of the 8 colours ink and paper are, plus a brightness bit that applies to both and a flash bit. The whole screen fits in 6912 bytes.
+
+The price is *attribute clash*: a third colour cannot enter a block, so colour bleeds in squares around anything detailed. Spectrum artists designed around the grid, which is why its graphics so often have black outlines and blocky colour areas.
+
+- [ZX Spectrum graphic modes](https://en.wikipedia.org/wiki/ZX_Spectrum_graphic_modes) (Wikipedia)
+- [Attribute clash](https://en.wikipedia.org/wiki/Attribute_clash) (Wikipedia)
+
+### Commodore 64: a choice between sharp and colourful
+
+The C64's video chip, the VIC-II, has a fixed palette of 16 rather muted colours and several modes. Two matter for full-screen pictures:
+
+- **Hi-res bitmap** is the same idea as the Spectrum: 320×200, with two colours per 8×8 cell, but any two of the 16.
+- **Multicolour bitmap** halves the horizontal resolution to 160×200, making the pixels twice as wide. In exchange each cell gets three colours of its own plus a background colour shared by the whole screen.
+
+Most C64 loading screens used multicolour, which is where the machine's chunky, painterly look comes from. The chip also has text modes and hardware sprites, which this app does not use.
+
+- [Graphics modes](https://www.c64-wiki.com/wiki/Graphics_Modes) (C64-Wiki)
+- [Standard bitmap mode](https://www.c64-wiki.com/wiki/Standard_Bitmap_Mode) and [multicolour bitmap mode](https://www.c64-wiki.com/wiki/Multicolor_Bitmap_Mode) (C64-Wiki)
+- [MOS Technology VIC-II](https://en.wikipedia.org/wiki/MOS_Technology_VIC-II) (Wikipedia)
+
+### Amstrad CPC: no cells, just a trade-off
+
+The CPC has no colour cells at all. Every pixel can be any colour in the current palette, so there is no clash. Instead, the same 16 KB of screen memory is cut up in three ways, trading resolution for colours:
+
+| Mode | Resolution | Colours on screen |
+|---|---|---|
+| 0 | 160×200 | 16 |
+| 1 | 320×200 | 4 |
+| 2 | 640×200 | 2 |
+
+The colours on screen are picked from a hardware palette of 27 (three levels each of red, green and blue), and they are vivid. Mode 0, with its wide pixels and bright colours, is the classic CPC loading-screen look; Mode 1 was the usual choice for games that needed finer detail.
+
+- [Video modes](https://www.cpcwiki.eu/index.php/Video_modes) (CPCWiki)
+- [CPC palette](https://www.cpcwiki.eu/index.php/CPC_Palette) (CPCWiki)
+
+### MSX: the Spectrum's idea, sliced thinner
+
+First-generation MSX machines use a Texas Instruments chip, the TMS9918A, with 15 fixed colours plus transparent. Its bitmap-like mode, called Screen 2 in MSX BASIC, is 256×192 like the Spectrum and also allows two colours per block. The difference is the block size: 8 pixels wide but only 1 pixel tall.
+
+So colour can change on every line, and clash only happens horizontally. MSX pictures are noticeably more colourful than Spectrum ones, with a tell-tale tendency towards short horizontal streaks. The same chip was used in the ColecoVision and the Sega SG-1000. Later MSX2 machines added true bitmap modes with many more colours, which this app does not cover.
+
+- [SCREEN 2](https://www.msx.org/wiki/SCREEN_2) (MSX Wiki)
+- [TMS9918](https://en.wikipedia.org/wiki/TMS9918) (Wikipedia)
 
 ## License
 
