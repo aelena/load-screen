@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Load Screen Generator</title>
+<meta name="description" content="Turn any picture into a ZX Spectrum, Commodore 64, Amstrad CPC or MSX loading screen.">
+<meta name="theme-color" content="#0e0e12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Load Screen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0e0e12; --panel: #191920; --line: #2c2c38; --text: #e8e8ee; --dim: #9a9aac; --accent: #00d7d7;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font: 700 15px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+  #install { margin-left: auto; min-height: 34px; padding: 5px 12px; }
+  .stripes { width: 44px; height: 14px; flex: none; transform: skewX(-30deg);
+    background: linear-gradient(90deg, #d70000 25%, #d7d700 25% 50%, #00d700 50% 75%, #00d7d7 75%); }
+  main { display: grid; gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; }
+  @media (min-width: 900px) { main { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } .screen { position: sticky; top: 16px; } }
+  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px; cursor: pointer; background: #000; }
+  .panel { display: grid; gap: 14px; }
+  .group { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 10px; }
+  label, .lab { font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  .row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; }
+  .row[hidden], button[hidden] { display: none; }
+  select, button, .btn {
+    font: inherit; color: var(--text); background: #24242e; border: 1px solid var(--line); border-radius: 6px;
+    padding: 9px 12px; min-height: 40px; cursor: pointer; text-align: center;
+  }
+  select { width: 100%; text-align: left; }
+  button:hover, .btn:hover, select:hover { border-color: #4a4a5c; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); color: #001818; border-color: var(--accent); font-weight: 600; }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .seg button { padding: 9px 4px; }
+  .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btns .wide { grid-column: 1 / -1; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #info { margin: 0; color: var(--dim); font-size: 13px; }
+  #swatches { display: flex; flex-wrap: wrap; gap: 5px; }
+  #swatches button { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 4px; }
+  #swatches button[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
+  .check { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font: inherit; color: var(--dim); }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .link { background: none; border: 0; min-height: 0; padding: 0; color: var(--dim); text-decoration: underline; font-size: 13px; }
+</style>
+</head>
+<body>
+<header><span class="stripes" aria-hidden="true"></span><h1>Load Screen Generator</h1><button type="button" id="install" hidden>Install app</button></header>
+<main>
+  <div class="screen"><canvas id="cv" width="960" height="720" title="Tap to play the loading animation"></canvas></div>
+
+  <div class="panel">
+    <label class="btn primary">Choose a picture<input id="file" type="file" accept="image/*"></label>
+
+    <div class="group">
+      <div class="seg" id="machines"></div>
+      <div class="row" id="modeRow"><label for="modeSel">Mode</label><select id="modeSel"></select></div>
+      <p id="info"></p>
+    </div>
+
+    <div class="group">
+      <div class="row"><label for="dither">Dithering</label>
+        <select id="dither">
+          <option value="fs">Floyd–Steinberg</option>
+          <option value="atk">Atkinson</option>
+          <option value="ord">Ordered (Bayer)</option>
+          <option value="none">None</option>
+        </select></div>
+      <div class="row"><label for="amount">Amount</label><input id="amount" type="range" min="0" max="100" value="85"></div>
+      <div class="row"><label for="fit">Framing</label>
+        <select id="fit"><option value="cover">Fill the screen (crop)</option><option value="contain">Fit whole picture</option></select></div>
+    </div>
+
+    <div class="group">
+      <div class="head"><span class="lab">Tone</span><button type="button" class="link" id="reset">Reset</button></div>
+      <div class="row"><label for="bright">Brightness</label><input id="bright" type="range" min="-100" max="100" value="0"></div>
+      <div class="row"><label for="contrast">Contrast</label><input id="contrast" type="range" min="-100" max="100" value="0"></div>
+      <div class="row"><label for="sat">Saturation</label><input id="sat" type="range" min="-100" max="100" value="0"></div>
+    </div>
+
+    <div class="group">
+      <span class="lab">Border</span>
+      <div id="swatches"></div>
+    </div>
+
+    <div class="group">
+      <div class="btns">
+        <button type="button" class="wide primary" id="play">▶ Load it</button>
+        <button type="button" id="savePng">Save PNG</button>
+        <button type="button" id="saveNative"></button>
+        <button type="button" class="wide" id="share" hidden>Share…</button>
+      </div>
+      <label class="check"><input type="checkbox" id="sound"> Tape sound during loading</label>
+    </div>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
