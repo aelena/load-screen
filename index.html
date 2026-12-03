@@ -26,7 +26,17 @@
   }
   header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   h1 { margin: 0; font: 700 15px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-  #install { margin-left: auto; min-height: 34px; padding: 5px 12px; }
+  .hbtns { margin-left: auto; display: flex; gap: 8px; }
+  .hbtns button { min-height: 34px; padding: 5px 12px; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+    padding: 20px; width: min(92vw, 380px); max-height: 92vh; overflow: auto; }
+  dialog::backdrop { background: rgba(0, 0, 0, .7); }
+  dialog h2 { margin: 0 0 8px; font: 700 14px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+  dialog p { margin: 0 0 12px; color: var(--dim); font-size: 14px; }
+  dialog a { color: var(--accent); }
+  #qr { display: block; width: min(100%, 260px); margin: 4px auto 10px; border-radius: 6px; overflow: hidden; }
+  #qr svg { display: block; }
+  .url { text-align: center; font: 13px var(--mono); word-break: break-all; }
   .stripes { width: 44px; height: 14px; flex: none; transform: skewX(-30deg);
     background: linear-gradient(90deg, #d70000 25%, #d7d700 25% 50%, #00d700 50% 75%, #00d7d7 75%); }
   main { display: grid; gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; }
@@ -63,7 +73,7 @@
 </style>
 </head>
 <body>
-<header><span class="stripes" aria-hidden="true"></span><h1>Load Screen Generator</h1><button type="button" id="install" hidden>Install app</button></header>
+<header><span class="stripes" aria-hidden="true"></span><h1>Load Screen Generator</h1><span class="hbtns"><button type="button" id="install" hidden>Install app</button><button type="button" id="aboutBtn">About</button></span></header>
 <main>
   <div class="screen"><canvas id="cv" width="960" height="720" title="Tap to play the loading animation"></canvas></div>
 
@@ -112,6 +122,18 @@
     </div>
   </div>
 </main>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">Load Screen Generator</h2>
+  <p>Turns any picture into a loading screen for the ZX Spectrum, Commodore 64, Amstrad CPC or MSX, following each machine's real graphics limits. Everything runs on your device: pictures are never uploaded.</p>
+  <p>Scan to open the app on another device:</p>
+  <div id="qr" role="img" aria-label="QR code for the app's address"></div>
+  <p class="url"><a id="appUrl" href="https://aelena.com/load-screen/">https://aelena.com/load-screen/</a></p>
+  <div class="btns">
+    <button type="button" id="shareLink">Share link</button>
+    <button type="button" class="primary" id="aboutClose" autofocus>Close</button>
+  </div>
+  <p style="margin:12px 0 0;text-align:center"><a href="https://github.com/aelena/load-screen">Source on GitHub</a></p>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>
