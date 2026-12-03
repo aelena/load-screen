@@ -43,6 +43,70 @@ Other features:
 - **Input:** file picker (offers the camera on a phone), drag and drop, or paste.
 - **Sharing:** the About screen shows a QR code for the app's address.
 
+## Controls
+
+Every change is applied to the preview straight away.
+
+### Machine and mode
+
+Pick the computer, then (for the C64 and Amstrad) the screen mode. The mode sets the resolution, pixel shape and colour rule from the table above; the line of text under the selector describes the one in use. Switching machine resets the border colour, because each machine has its own palette.
+
+### Dithering
+
+Dithering mixes dots of the few available colours so that, from a distance, they read as shades the machine cannot show.
+
+| Option | What it does | Good for |
+|---|---|---|
+| Floyd–Steinberg | Passes each pixel's colour error on to its neighbours. Smooth gradients, organic-looking grain. | Photos (default) |
+| Atkinson | Same idea, but passes on only part of the error. Cleaner and higher contrast; loses detail in very dark and very light areas. | Line art, a crisp early-Macintosh look |
+| Ordered (Bayer) | Uses a fixed 4×4 pattern. Regular cross-hatch texture that stays put inside cells. | The look of hand-converted 8-bit art; less colour clash |
+| None | Each pixel takes the nearest allowed colour. Flat areas, hard edges. | Pixel art, logos, pictures that are already retro |
+
+### Amount
+
+How strong the dithering is, from 0 to 100% (default 85%). Lower values give flatter, cleaner areas with more banding; higher values give smoother shading with more grain. On the cell-based machines, turning it down also reduces stray speckles where a cell cannot hold the colours it needs. It has no effect when dithering is "None".
+
+### Framing
+
+| Option | What it does |
+|---|---|
+| Fill the screen (crop) | Scales the picture until it covers the whole screen and cuts off what overhangs, keeping the centre. |
+| Fit whole picture | Shows the entire picture and fills the leftover space with black bars. |
+
+The screen shape is 4:3 on the Spectrum and MSX and 16:10 on the C64 and Amstrad.
+
+### Tone
+
+These adjust the picture before it is converted, which often matters more than the dithering choice: small palettes reward strong, simple colours.
+
+| Slider | Range | Effect |
+|---|---|---|
+| Brightness | −100 to +100 | Lightens or darkens everything. Raise it if the result is swallowed by black. |
+| Contrast | −100 to +100 | Pushes tones apart or together. Raising it gives bolder shapes and less dither noise. |
+| Saturation | −100 to +100 | Colour intensity. Raise it to steer pixels towards the pure primaries these palettes are made of; −100 gives a greyscale source. |
+
+"Reset" returns all three to 0.
+
+### Border
+
+The colour of the area around the picture, chosen from the current machine's palette. It is included in the PNG, and in the `.art` file for the C64.
+
+### Load it
+
+Plays the loading animation; tapping the picture does the same, and tapping again stops it. "Tape sound during loading" adds the pilot tone and data noise.
+
+### Save and share
+
+- **Save PNG** saves the screen with its border at a size suited to sharing (960×720 for the Spectrum and MSX, 768×576 for the C64 and Amstrad).
+- **Save .scr / .koa / .art / .sc2** saves the native file for the current mode, where one exists.
+- **Share…** appears on devices that support it and sends the PNG to another app.
+
+### Tips
+
+- Clash-heavy result on the Spectrum or MSX? Raise contrast and saturation, lower the dithering amount, or try "Ordered".
+- Amstrad Mode 1 looks washed out? With only 4 colours, raise saturation and contrast so the picture commits to a few strong hues.
+- Faces and skin tones usually come out best on the C64 multicolour and Amstrad Mode 0 modes.
+
 ## Installing
 
 - **Android, desktop Chrome or Edge:** open the link and use the "Install app" button in the header.
