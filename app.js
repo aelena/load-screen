@@ -256,6 +256,7 @@ function loadFile(file) {
     srcCanvas = makeCanvas(Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s));
     srcCanvas.getContext('2d').drawImage(img, 0, 0, srcCanvas.width, srcCanvas.height);
     URL.revokeObjectURL(url);
+    $('cancelPhoto').hidden = false;
     resetView();
     schedule();
   };
@@ -579,6 +580,13 @@ $('swatches').addEventListener('click', e => {
 for (const id of ['dither', 'amount', 'bright', 'contrast', 'sat', 'fit']) $(id).addEventListener('input', schedule);
 $('reset').addEventListener('click', () => { for (const id of ['bright', 'contrast', 'sat']) $(id).value = 0; schedule(); });
 $('file').addEventListener('change', e => loadFile(e.target.files[0]));
+// Cancel: drop the user's photo and go back to the built-in sample picture
+$('cancelPhoto').addEventListener('click', () => {
+  srcCanvas = demoImage();
+  $('file').value = '';
+  $('cancelPhoto').hidden = true;
+  resetView();
+});
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) loadFile(f); });

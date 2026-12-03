@@ -43,6 +43,7 @@ Other features:
 
   The native files have the correct sizes and layouts but have not yet been checked in emulators.
 - **Video:** "Save video" records the loading animation, border stripes and tape sound included, as a 10-second clip.
+- **Cancel:** after loading a photo, "Cancel" discards it and brings back the built-in sample picture.
 - **Input:** file picker (offers the camera on a phone), drag and drop, or paste.
 - **Sharing:** the About screen shows a QR code for the app's address.
 
