@@ -78,6 +78,16 @@ How strong the dithering is, from 0 to 100% (default 85%). Lower values give fla
 
 The screen shape is 4:3 on the Spectrum and MSX and 16:10 on the C64 and Amstrad.
 
+### Zoom and position
+
+To focus on a face or any part of the picture:
+
+- **Zoom** goes from 100% (the plain framing above) to 800%. You can also pinch the picture with two fingers, or use the mouse wheel over it.
+- **Drag the picture** with a finger or the mouse to move it around. It stops at the picture's edges, so you never drag empty space into view.
+- **Reset** returns to 100%, centred. Loading a new picture also resets it.
+
+With "Fit whole picture", zooming in gradually pushes the black bars out until the picture fills the screen. A quick tap on the picture, without dragging, still plays the loading animation. Because touching the picture now moves it, scroll the page on a phone by swiping anywhere outside the picture.
+
 ### Tone
 
 These adjust the picture before it is converted, which often matters more than the dithering choice: small palettes reward strong, simple colours.
@@ -152,7 +162,6 @@ The site is served by GitHub Pages from the root of the `main` branch, so pushin
 
 ## Known limits
 
-- The crop is always centred; there is no manual pan or zoom.
 - Pictures that are already pixel art come out noisier than photos, because they are rescaled and dithered again. Setting dithering to "None" helps.
 - There is no native file export for the Amstrad CPC.
 

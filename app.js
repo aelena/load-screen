@@ -256,6 +256,7 @@ function loadFile(file) {
     srcCanvas = makeCanvas(Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s));
     srcCanvas.getContext('2d').drawImage(img, 0, 0, srcCanvas.width, srcCanvas.height);
     URL.revokeObjectURL(url);
+    resetView();
     schedule();
   };
   img.onerror = () => { URL.revokeObjectURL(url); $('info').textContent = 'Could not read that file as an image.'; };
@@ -265,14 +266,19 @@ function loadFile(file) {
 // Crop/fit to the machine's screen shape, shrink to native resolution, apply the tone sliders
 function prepare(mode, o) {
   const { w, h } = mode, aspect = (w * mode.sx) / (h * mode.sy);
-  let cur = srcCanvas, sx = 0, sy = 0, sw = cur.width, sh = cur.height, dx = 0, dy = 0, dw = w, dh = h;
-  if (o.fit === 'cover') {
-    if (sw / sh > aspect) { const n = sh * aspect; sx = (sw - n) / 2; sw = n; }
-    else { const n = sw / aspect; sy = (sh - n) / 2; sh = n; }
-  } else {
-    if (sw / sh > aspect) dh = h * aspect / (sw / sh); else dw = w * (sw / sh) / aspect;
-    dx = (w - dw) / 2; dy = (h - dh) / 2;
-  }
+  let cur = srcCanvas;
+  const iw = cur.width, ih = cur.height;
+  // The viewport is a screen-shaped window onto the picture. "Fill" starts with the largest one that fits
+  // inside the picture, "fit" with the smallest one that contains it; zoom shrinks it, panning moves it.
+  const wide = iw / ih > aspect, byHeight = (o.fit === 'cover') === wide;
+  const vw = (byHeight ? ih * aspect : iw) / view.zoom, vh = (byHeight ? ih : iw / aspect) / view.zoom;
+  const centre = (c, v, size) => (v >= size ? size / 2 : Math.min(size - v / 2, Math.max(v / 2, c)));
+  const cx = centre(view.cx * iw, vw, iw), cy = centre(view.cy * ih, vh, ih);
+  Object.assign(view, { cx: cx / iw, cy: cy / ih, vw, vh });
+  const vx = cx - vw / 2, vy = cy - vh / 2;
+  // the part of the viewport that actually has picture under it, and where that lands on the screen
+  let sx = Math.max(0, vx), sy = Math.max(0, vy), sw = Math.min(iw, vx + vw) - sx, sh = Math.min(ih, vy + vh) - sy;
+  const dx = (sx - vx) / vw * w, dy = (sy - vy) / vh * h, dw = sw / vw * w, dh = sh / vh * h;
   // halve repeatedly so big photos are averaged down instead of point-sampled
   while (sw > dw * 2 || sh > dh * 2) {
     const nw = Math.max(Math.ceil(dw), Math.ceil(sw / 2)), nh = Math.max(Math.ceil(dh), Math.ceil(sh / 2));
@@ -295,6 +301,9 @@ function prepare(mode, o) {
 
 /* ---------- state + rendering ---------- */
 const state = { machine: 'zx', mode: 'zx', border: 0 };
+// zoom 1 = the plain fill/fit framing; cx, cy = centre of the view as a fraction of the picture;
+// vw, vh = size of the view in picture pixels, filled in by prepare()
+const view = { zoom: 1, cx: 0.5, cy: 0.5, vw: 1, vh: 1 };
 let result = null, pending = false, anim = null, native = null, nativeImg = null;
 const cv = $('cv'), ctx = cv.getContext('2d');
 const mode = () => MODES[state.mode];
@@ -574,7 +583,59 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) loadFile(f); });
 $('play').addEventListener('click', () => play());
-cv.addEventListener('click', () => play());
+
+/* ---------- move and zoom the picture ---------- */
+function setZoom(z) {
+  view.zoom = Math.min(8, Math.max(1, z));
+  $('zoom').value = Math.round(view.zoom * 100);
+  schedule();
+}
+function resetView() {
+  view.cx = view.cy = 0.5;
+  setZoom(1);
+}
+// dx, dy in CSS pixels: the picture follows the finger
+function pan(dx, dy) {
+  if (!srcCanvas) return;
+  const m = mode(), k = cv.width / cv.clientWidth;
+  view.cx -= dx * k * view.vw / (m.w * m.sx) / srcCanvas.width;
+  view.cy -= dy * k * view.vh / (m.h * m.sy) / srcCanvas.height;
+  schedule();
+}
+$('zoom').addEventListener('input', e => setZoom(e.target.value / 100));
+$('resetView').addEventListener('click', resetView);
+cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(view.zoom * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+
+// One finger or the mouse drags, two fingers pinch; a touch that never moved is a tap and plays the animation
+const ptrs = new Map();
+let gesture = null;
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) gesture = { moved: 0, t: performance.now(), multi: false };
+  else if (gesture) gesture.multi = true;
+});
+cv.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId);
+  if (!p || !gesture) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  if (ptrs.size === 1) {
+    gesture.moved += Math.abs(dx) + Math.abs(dy);
+    if (gesture.moved > 6) pan(dx, dy);
+  } else if (ptrs.size === 2) {
+    const o = [...ptrs].find(([id]) => id !== e.pointerId)[1];
+    const before = Math.hypot(p.x - o.x, p.y - o.y), after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+    if (before > 0) setZoom(view.zoom * after / before);
+    pan(dx / 2, dy / 2);
+  }
+  p.x = e.clientX; p.y = e.clientY;
+});
+for (const type of ['pointerup', 'pointercancel']) cv.addEventListener(type, e => {
+  if (!ptrs.delete(e.pointerId) || ptrs.size || !gesture) return;
+  const tap = type === 'pointerup' && !gesture.multi && gesture.moved <= 6 && performance.now() - gesture.t < 600;
+  gesture = null;
+  if (tap) play();
+});
 $('saveVideo').hidden = !VIDEO_TYPE;
 $('saveVideo').addEventListener('click', saveVideo);
 
