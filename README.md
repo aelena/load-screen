@@ -44,6 +44,9 @@ Other features:
   The native files have the correct sizes and layouts but have not yet been checked in emulators.
 - **Video:** "Save video" records the loading animation, border stripes and tape sound included, as a 10-second clip.
 - **Cancel:** after loading a photo, "Cancel" discards it and brings back the built-in sample picture.
+- **Compare:** hold the "Hold: original" button on the picture to see the untouched photo in the same framing.
+- **Old TV look:** optional scanlines and softened pixels, applied to the preview, the PNG and the video.
+- **Share into the app:** once installed on Android, the app appears in the share sheet of your gallery, so a photo can be sent straight to it.
 - **Input:** file picker (offers the camera on a phone), drag and drop, or paste.
 - **Sharing:** the About screen shows a QR code for the app's address.
 
@@ -114,7 +117,18 @@ Plays the loading animation; tapping the picture does the same, and tapping agai
 - **Save PNG** saves the screen with its border at a size suited to sharing (960×720 for the Spectrum and MSX, 768×576 for the C64 and Amstrad).
 - **Save .scr / .koa / .art / .sc2** saves the native file for the current mode, where one exists.
 - **Save video** records a 10-second clip of the loading animation with the border stripes and the tape sound, ending on the finished picture. Recording happens in real time, so it takes 10 seconds; tap the button again to cancel, and keep the app in the foreground while it records. The file is MP4 where the browser can record it, otherwise WebM. The sound is always in the video; the "Tape sound" tick box only decides whether you also hear it while recording. MSX clips have no border stripes, because MSX tape loading did not flash the border.
+- **Share clip…** appears after a recording finishes, on devices that support it, and sends the clip to another app. Changing any setting hides it again, because the clip no longer matches the picture.
 - **Share…** appears on devices that support it and sends the PNG to another app.
+
+### Options
+
+| Option | What it does |
+|---|---|
+| Tape sound during loading | Plays the pilot tone and data noise with the loading animation. |
+| Old TV look (scanlines) | Softens the pixel edges and darkens the gap between scanlines, roughly how these screens looked on a television. It affects the preview, the PNG and the video, but not the native files. |
+| Remember my settings on this device | Off by default. When ticked, the machine, mode, dithering, framing choice, tone sliders, border colour and the other options are restored the next time you open the app. Your photo, zoom and position are never stored. Unticking it erases what was saved. |
+
+On a phone the picture stays pinned to the top of the screen while you scroll through the controls, so you can see the effect of each slider as you move it.
 
 ### Tips
 

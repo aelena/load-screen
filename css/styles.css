@@ -36,8 +36,17 @@ dialog a { color: var(--accent); }
   background: linear-gradient(90deg, #d70000 25%, #d7d700 25% 50%, #00d700 50% 75%, #00d7d7 75%); }
 main { display: grid; gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; }
 @media (min-width: 900px) { main { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } .screen { position: sticky; top: 16px; } }
-canvas { display: block; width: 100%; max-width: 100vh; margin: 0 auto; height: auto; image-rendering: pixelated; border-radius: 6px;
+.frame { position: relative; width: 100%; max-width: 100vh; margin: 0 auto; }
+canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px;
   cursor: grab; touch-action: none; background: #000; }
+#compare { position: absolute; right: 8px; bottom: 8px; min-height: 0; padding: 5px 10px; font-size: 12px; border-radius: 999px;
+  background: rgba(14, 14, 18, .78); border-color: rgba(255, 255, 255, .28);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+/* Narrow screens: keep the picture pinned at the top so it stays in view while the sliders below are used */
+@media (max-width: 899px) {
+  .screen { position: sticky; top: 0; z-index: 5; margin: -16px -16px 0; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .frame { max-width: 56vh; }
+}
 canvas:active { cursor: grabbing; }
 .pick { display: flex; gap: 8px; }
 .pick label { flex: 1; }

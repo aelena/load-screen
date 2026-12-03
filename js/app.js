@@ -123,6 +123,43 @@ function draw(bytes = -1, bands = null, t = 0) {
   native.getContext('2d').putImageData(nativeImg, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(native, m.bx, m.by, w * m.sx, h * m.sy);
+  if ($('crt').checked) crt(m);
+}
+
+// Old TV look: soften the pixel edges, then darken the gap between scanlines
+let scan = null;
+function crt(m) {
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.globalAlpha = 0.55;
+  ctx.drawImage(native, m.bx, m.by, m.w * m.sx, m.h * m.sy);
+  ctx.globalAlpha = 1;
+  if (!scan || scan.height !== m.sy) {
+    scan = makeCanvas(1, m.sy);
+    const g = scan.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,0.3)';
+    g.fillRect(0, m.sy - 1, 1, 1);
+  }
+  ctx.fillStyle = ctx.createPattern(scan, 'repeat');
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.restore();
+}
+
+// The untouched photo in the same framing, for comparing against the conversion
+function drawOriginal() {
+  if (!srcCanvas || !result) return;
+  stopAnim(false);
+  const m = mode(), W = m.w * m.sx, H = m.h * m.sy, iw = srcCanvas.width, ih = srcCanvas.height;
+  const vx = view.cx * iw - view.vw / 2, vy = view.cy * ih - view.vh / 2;
+  ctx.fillStyle = css(m.pal[state.border]);
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(m.bx, m.by, W, H);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(m.bx, m.by, W, H); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(srcCanvas, m.bx - vx / view.vw * W, m.by - vy / view.vh * H, iw / view.vw * W, ih / view.vh * H);
+  ctx.restore();
 }
 
 function process() {
@@ -140,6 +177,9 @@ function process() {
   const o = opts();
   result = convert(prepare(m, o), m, o);
   draw();
+  lastClip = null;
+  $('shareClip').hidden = true;
+  saveSettings();
 }
 function schedule() {
   if (pending) return;
@@ -220,6 +260,7 @@ const VIDEO_TYPE = window.MediaRecorder && cv.captureStream
   ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
     .find(t => MediaRecorder.isTypeSupported(t))
   : null;
+let lastClip = null;
 function saveVideo() {
   if (recorder) { stopAnim(); return; }
   stopAnim();
@@ -238,7 +279,12 @@ function saveVideo() {
   rec.onstop = () => {
     stream.getTracks().forEach(t => t.stop());
     $('saveVideo').textContent = 'Save video';
-    if (rec.keep) download(new Blob(chunks, { type: VIDEO_TYPE.split(';')[0] }), name);
+    if (!rec.keep) return;
+    const blob = new Blob(chunks, { type: VIDEO_TYPE.split(';')[0] });
+    download(blob, name);
+    // sharing needs a tap of its own, so offer a button rather than opening the share sheet now
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { lastClip = file; $('shareClip').hidden = false; }
   };
   recorder = rec;
   $('saveVideo').textContent = 'Recording 10 s… tap to cancel';
@@ -341,6 +387,7 @@ $('swatches').addEventListener('click', e => {
   state.border = +e.target.dataset.c;
   for (const b of $('swatches').children) b.setAttribute('aria-pressed', +b.dataset.c === state.border);
   if (anim === null) draw();
+  saveSettings();
 });
 for (const id of ['dither', 'amount', 'bright', 'contrast', 'sat', 'fit']) $(id).addEventListener('input', schedule);
 $('reset').addEventListener('click', () => { for (const id of ['bright', 'contrast', 'sat']) $(id).value = 0; schedule(); });
@@ -356,6 +403,50 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) loadFile(f); });
 $('play').addEventListener('click', () => play());
+$('shareClip').addEventListener('click', async () => {
+  if (lastClip) try { await navigator.share({ files: [lastClip] }); } catch (e) { /* cancelled */ }
+});
+
+// Hold the button (or Space/Enter) to see the original photo, release to see the conversion again
+{
+  const btn = $('compare'), show = e => { e.preventDefault(); drawOriginal(); }, hide = () => { if (anim === null) draw(); };
+  btn.addEventListener('pointerdown', e => { btn.setPointerCapture(e.pointerId); show(e); });
+  for (const type of ['pointerup', 'pointercancel']) btn.addEventListener(type, hide);
+  btn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) show(e); });
+  btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') hide(); });
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+/* ---------- options ---------- */
+// "Remember my settings" is opt-in: nothing is stored unless it is ticked. The photo itself is never stored.
+const STORE = 'loadscreen-settings', FIELDS = ['dither', 'amount', 'fit', 'bright', 'contrast', 'sat'];
+function saveSettings() {
+  try {
+    if (!$('remember').checked) { localStorage.removeItem(STORE); return; }
+    localStorage.setItem(STORE, JSON.stringify({
+      mode: state.mode, border: state.border, crt: $('crt').checked, sound: $('sound').checked,
+      ...Object.fromEntries(FIELDS.map(id => [id, $(id).value])),
+    }));
+  } catch (e) { /* storage blocked */ }
+}
+function restoreSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (!s) return;
+    $('remember').checked = true;
+    if (MODES[s.mode]) {
+      const m = MODES[s.mode], allowed = m.groups ? m.groups.flat() : range(0, m.pal.length);
+      state.mode = s.mode; state.machine = m.machine;
+      state.border = allowed.includes(s.border) ? s.border : m.border;
+    }
+    for (const id of FIELDS) if (s[id] != null) $(id).value = s[id];
+    $('crt').checked = !!s.crt; $('sound').checked = !!s.sound;
+  } catch (e) { /* storage blocked or damaged: start with defaults */ }
+}
+for (const id of ['crt', 'sound', 'remember']) $(id).addEventListener('change', () => {
+  saveSettings();
+  if (id === 'crt' && anim === null) draw();
+});
 
 /* ---------- move and zoom the picture ---------- */
 function setZoom(z) {
@@ -433,8 +524,20 @@ if (navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', {
   });
 }
 
+restoreSettings();
 buildModeUI();
 schedule();
+
+// A photo sent from another app's share sheet (installed app on Android): the service worker parked it in a cache
+if (new URLSearchParams(location.search).has('shared')) {
+  history.replaceState(null, '', location.pathname);
+  (async () => {
+    try {
+      const c = await caches.open('loadscreen-shared'), r = await c.match('image');
+      if (r) { loadFile(await r.blob()); await c.delete('image'); }
+    } catch (e) { /* nothing to load */ }
+  })();
+}
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 
 // Chrome/Edge/Android offer installation through this event; iOS uses Share > Add to Home Screen

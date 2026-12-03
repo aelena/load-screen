@@ -20,7 +20,10 @@
 <script>try { if (sessionStorage.getItem('splash')) document.getElementById('splash').remove(); } catch (e) {}</script>
 <header><span class="stripes" aria-hidden="true"></span><h1>Load Screen Generator</h1><span class="hbtns"><button type="button" id="install" hidden>Install app</button><button type="button" id="aboutBtn">About</button></span></header>
 <main>
-  <div class="screen"><canvas id="cv" width="960" height="720" title="Drag to move the picture, scroll or pinch to zoom, tap to play the loading animation"></canvas></div>
+  <div class="screen"><div class="frame">
+    <canvas id="cv" width="960" height="720" title="Drag to move the picture, scroll or pinch to zoom, tap to play the loading animation"></canvas>
+    <button type="button" id="compare" title="Press and hold to see the original photo">Hold: original</button>
+  </div></div>
 
   <div class="panel">
     <div class="pick">
@@ -67,9 +70,16 @@
         <button type="button" id="savePng">Save PNG</button>
         <button type="button" id="saveNative"></button>
         <button type="button" class="wide" id="saveVideo">Save video</button>
+        <button type="button" class="wide" id="shareClip" hidden>Share clip…</button>
         <button type="button" class="wide" id="share" hidden>Share…</button>
       </div>
+    </div>
+
+    <div class="group">
+      <span class="lab">Options</span>
       <label class="check"><input type="checkbox" id="sound"> Tape sound during loading</label>
+      <label class="check"><input type="checkbox" id="crt"> Old TV look (scanlines)</label>
+      <label class="check"><input type="checkbox" id="remember"> Remember my settings on this device</label>
     </div>
   </div>
 </main>
@@ -83,7 +93,7 @@
     <button type="button" id="shareLink">Share link</button>
     <button type="button" class="primary" id="aboutClose" autofocus>Close</button>
   </div>
-  <p style="margin:12px 0 0;text-align:center"><a href="https://github.com/aelena/load-screen">Source on GitHub</a> · v1.2.1</p>
+  <p style="margin:12px 0 0;text-align:center"><a href="https://github.com/aelena/load-screen">Source on GitHub</a> · v1.3.0</p>
 </dialog>
 <script type="module" src="js/app.js"></script>
 </body>

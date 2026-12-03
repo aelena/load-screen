@@ -56,12 +56,36 @@ export function pickGlobal(pre, pal, n) {
   const hist = new Float64Array(pal.length);
   for (let i = 0; i < pre.length; i++) hist[pre[i]]++;
   const D = pal.map(a => pal.map(b => dist(...a, b)));
+  // With very few colours what matters is which blends dithering can reach, so also measure each colour's
+  // distance to the nearest line between two chosen colours. Otherwise the picks huddle around one hue.
+  const blend = n <= 4;
+  const inner = (u, v) => {
+    const lu = u[0] * 0.299 + u[1] * 0.587 + u[2] * 0.114, lv = v[0] * 0.299 + v[1] * 0.587 + v[2] * 0.114;
+    return (u[0] * v[0] * 0.299 + u[1] * v[1] * 0.587 + u[2] * v[2] * 0.114) * 0.75 + lu * lv;
+  };
+  const segMemo = new Map();
+  const seg = (c, a, b) => {
+    const key = (c * pal.length + a) * pal.length + b;
+    let d = segMemo.get(key);
+    if (d === undefined) {
+      const ab = pal[b].map((v, i) => v - pal[a][i]), ac = pal[c].map((v, i) => v - pal[a][i]);
+      const len = inner(ab, ab), t = len ? Math.max(0, Math.min(1, inner(ac, ab) / len)) : 0;
+      d = dist(...pal[c], pal[a].map((v, i) => v + ab[i] * t));
+      segMemo.set(key, d);
+    }
+    return d;
+  };
   const cost = set => {
     let t = 0;
     for (let c = 0; c < pal.length; c++) {
       if (!hist[c]) continue;
       let m = 1e12;
       for (const s of set) if (D[c][s] < m) m = D[c][s];
+      if (blend) {
+        let r = m;
+        for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) r = Math.min(r, seg(c, set[i], set[j]));
+        m = r + 0.25 * m;
+      }
       t += hist[c] * m;
     }
     return t;
